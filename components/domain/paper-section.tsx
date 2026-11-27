@@ -51,8 +51,8 @@ export function PaperSection<T extends PaperItem>({
                     <p className="pb-0.5 text-xs font-bold text-fg">({it.subgroup})</p>
                   ) : null}
                   <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className={cn("leading-tight text-fg [overflow-wrap:anywhere]", it.mini ? "font-bold" : "font-normal", dense ? "text-[12px]" : "text-[15px]")}>
+                    <div className="min-w-24 flex-1">
+                      <p className={cn("leading-tight text-fg break-words", it.mini ? "font-bold" : "font-normal", dense ? "text-[12px]" : "text-[15px]")}>
                         {it.mini ? "*" : ""}
                         <BreakableLabel text={it.label} />
                       </p>

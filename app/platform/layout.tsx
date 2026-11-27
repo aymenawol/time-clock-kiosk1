@@ -12,7 +12,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
   return (
     <div className="min-h-dvh bg-bg">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <Wordmark />
             <span className="text-sm text-muted">Platform</span>
@@ -27,7 +27,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">{children}</main>
     </div>
   );
 }

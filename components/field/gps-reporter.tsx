@@ -50,7 +50,7 @@ export function GpsReporter({ shiftId, intervalSeconds }: { shiftId: string; int
     );
   }
   return (
-    <div role="status" className="fixed inset-x-0 top-14 z-20 mx-auto max-w-xl px-4 pt-2">
+    <div role="status" className="fixed inset-x-0 top-14 z-20 mx-auto max-w-xl px-4 pt-2 md:max-w-[1440px] md:px-6">
       <div className="flex items-center gap-2 rounded-[var(--radius-card)] border border-warning bg-warning-soft px-3 py-2 text-sm text-warning shadow-[var(--shadow-pop)]">
         {state === "denied" ? <MapPinOff className="size-4 shrink-0" /> : <MapPin className="size-4 shrink-0" />}
         <span className="min-w-0 flex-1">

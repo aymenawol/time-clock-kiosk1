@@ -93,7 +93,7 @@ export function InspectionSheet({
     <>
       <style>{PRINT_CSS}</style>
       <article
-        className="paper-sheet mx-auto w-full max-w-5xl overflow-hidden rounded-[var(--radius-card)] border border-border-strong bg-surface text-fg"
+        className="paper-sheet w-full overflow-hidden rounded-[var(--radius-card)] border border-border-strong bg-surface text-fg"
         aria-label="Vehicle inspection sheet"
       >
         <header className="px-4 pt-4 pb-3">

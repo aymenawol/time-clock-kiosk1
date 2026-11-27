@@ -89,7 +89,7 @@ export default async function CountsPage({ searchParams }: { searchParams: Searc
               : null;
             const title = `${people.name(s.employee_id)}, vehicle ${bus || "-"}`;
             return (
-              <section key={s.id} className="paper-wrap mx-auto flex w-full max-w-4xl flex-col gap-2" aria-label={`Counting sheet, ${title}`}>
+              <section key={s.id} className="paper-wrap flex w-full flex-col gap-2" aria-label={`Counting sheet, ${title}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-semibold">

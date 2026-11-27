@@ -78,7 +78,7 @@ export default async function InspectionDetailPage({ params }: { params: Promise
         signoff={canSign && signTarget ? <TechnicianSignoff inspectionId={signTarget.id} /> : undefined}
       />
 
-      <div className="mx-auto mt-4 max-w-5xl print:hidden">
+      <div className="mt-4 print:hidden">
         <Card>
           <CardHeader title={`Defects (${(defects ?? []).length})`} />
           {(defects ?? []).length === 0 ? (
