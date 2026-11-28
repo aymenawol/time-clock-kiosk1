@@ -23,15 +23,15 @@ export const orgSettingsSchema = z.object({
   breaks: z
     .object({
       /**
-       * "fixed_two" is the v0 operation: two paid rest breaks, the first opening
-       * `firstBreakAfterMinutes` after clock-in and the second opening
-       * `secondBreakBeforeEndMinutes` before the planned end. Shifts of 11 h
+       * "fixed_two" is the owner's schedule: two paid rest breaks, the first
+       * opening `firstBreakAfterMinutes` (2 h) after clock-in and the second
+       * `secondBreakAfterMinutes` (6 h) after clock-in. Shifts of 11 h
        * or more worked get the extra rests NAC 608.145 requires. "nevada_table"
        * spreads the statutory count evenly instead.
        */
       restPolicy: z.enum(["fixed_two", "nevada_table"]).default("fixed_two"),
-      firstBreakAfterMinutes: z.number().int().min(30).max(600).default(135),
-      secondBreakBeforeEndMinutes: z.number().int().min(30).max(600).default(120),
+      firstBreakAfterMinutes: z.number().int().min(30).max(600).default(120),
+      secondBreakAfterMinutes: z.number().int().min(60).max(900).default(360),
       restMinutes: z.number().int().min(10).max(60).default(15),
       mealMinutes: z.number().int().min(30).max(120).default(30),
       /** Length of each planned break window ("flex" in v0). */

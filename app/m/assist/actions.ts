@@ -3,17 +3,23 @@
 import { z } from "zod";
 import { action, ActionError, check, zId } from "@/lib/actions";
 
-/** 10-51 request: the same three fields v0 asked for, plus the vehicle and shift from the clock-in. */
+/**
+ * 10-51 request: passenger names (one or more), airline and flight number, plus
+ * the vehicle and shift from the clock-in. Dispatch is notified by a trigger.
+ */
 export const createAssist = action(
   {
     schema: z.object({
-      passengerName: z.string().trim().min(1, "Enter the passenger's name.").max(120, "Keep the name under 120 characters."),
+      passengerNames: z
+        .array(z.string().trim().max(120, "Keep each name under 120 characters."))
+        .transform((names) => names.filter(Boolean))
+        .pipe(z.array(z.string()).min(1, "Enter the passenger's name.").max(10, "Up to 10 passengers per request.")),
       airlineId: zId,
       flightNumber: z.string().trim().min(1, "Enter the flight number.").max(12, "Flight numbers are at most 12 characters."),
     }),
     capability: "driving",
   },
-  async ({ passengerName, airlineId, flightNumber }, ctx) => {
+  async ({ passengerNames, airlineId, flightNumber }, ctx) => {
     const shift = check(
       await ctx.supabase
         .from("shifts")
@@ -44,7 +50,8 @@ export const createAssist = action(
         vehicle_id: shift.vehicle_id,
         airline_id: airline.id,
         location_id: airline.location_id,
-        passenger_name: passengerName,
+        passenger_name: passengerNames.join(", "),
+        passenger_count: passengerNames.length,
         flight_number: flightNumber.toUpperCase(),
       }),
     );

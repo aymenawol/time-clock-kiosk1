@@ -69,22 +69,28 @@ describe("planBreaks", () => {
   });
 });
 
-describe("planBreaks: v0 fixed_two schedule", () => {
-  const v0 = { ...policy, restMinutes: 15, restPolicy: "fixed_two" as const, firstBreakAfterMinutes: 135, secondBreakBeforeEndMinutes: 120 };
+describe("planBreaks: fixed_two schedule (2 h and 6 h after clock-in)", () => {
+  const v0 = { ...policy, restMinutes: 15, restPolicy: "fixed_two" as const, firstBreakAfterMinutes: 120, secondBreakAfterMinutes: 360 };
   const min = (d: Date) => (d.getTime() - clockIn.getTime()) / 60_000;
 
-  it("opens break 1 at +135 min and break 2 at end - 120 min, 45-minute windows", () => {
+  it("opens break 1 at +2 h and break 2 at +6 h, 45-minute windows", () => {
     const rests = planBreaks(clockIn, h(8), v0).filter((b) => b.kind === "rest");
     expect(rests.map((b) => [min(b.windowStart), min(b.windowEnd)])).toEqual([
-      [135, 180],
+      [120, 165],
       [360, 405],
     ]);
     expect(rests.every((b) => b.plannedMinutes === 15 && b.paid)).toBe(true);
   });
 
-  it("adds the unpaid meal on 8-hour shifts only", () => {
-    expect(planBreaks(clockIn, h(8), v0).some((b) => b.kind === "meal")).toBe(true);
+  it("puts the quick break (meal) between break 1 and break 2, on 8-hour shifts only", () => {
+    const meal = planBreaks(clockIn, h(8), v0).find((b) => b.kind === "meal");
+    expect(meal && min(meal.windowStart)).toBe(217.5);
     expect(planBreaks(clockIn, h(6), v0).some((b) => b.kind === "meal")).toBe(false);
+  });
+
+  it("keeps break 2 at +6 h on a longer shift", () => {
+    const rests = planBreaks(clockIn, h(10), v0).filter((b) => b.kind === "rest");
+    expect(rests.map((b) => min(b.windowStart))).toEqual([120, 360]);
   });
 
   it("keeps two rest breaks under 11 hours worked and adds a third at 11", () => {
@@ -93,7 +99,7 @@ describe("planBreaks: v0 fixed_two schedule", () => {
     expect(planBreaks(clockIn, h(11.5), v0).filter((b) => b.kind === "rest")).toHaveLength(3);
   });
 
-  it("tops up to the Nevada minimum on long shifts, keeping breaks 1 and 2 where v0 put them", () => {
+  it("tops up to the Nevada minimum on long shifts after break 2, keeping breaks 1 and 2 in place", () => {
     for (const [len, want] of [
       [12, 3],
       [16, 4],
@@ -102,8 +108,9 @@ describe("planBreaks: v0 fixed_two schedule", () => {
       const rests = plan.filter((b) => b.kind === "rest");
       expect(rests).toHaveLength(want);
       expect(rests.map((b) => b.sequence)).toEqual(Array.from({ length: want }, (_, i) => i + 1));
-      expect(min(rests[0].windowStart)).toBe(135);
-      expect(min(rests[rests.length - 1].windowStart)).toBe(len * 60 - 120);
+      expect(min(rests[0].windowStart)).toBe(120);
+      expect(min(rests[1].windowStart)).toBe(360);
+      for (const r of rests.slice(2)) expect(min(r.windowStart)).toBeGreaterThan(360);
       // No two breaks (meal included) open within one window of each other.
       const starts = plan.map((b) => min(b.windowStart)).sort((a, b) => a - b);
       for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(45);

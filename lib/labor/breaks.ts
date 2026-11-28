@@ -30,13 +30,13 @@ export interface BreakPolicy {
   /** Defaults to "nevada_table". "fixed_two" reproduces the v0 schedule. */
   restPolicy?: "fixed_two" | "nevada_table";
   firstBreakAfterMinutes?: number;
-  secondBreakBeforeEndMinutes?: number;
+  secondBreakAfterMinutes?: number;
 }
 
 /**
- * The v0 schedule, topped up to the Nevada minimum. Two paid rest breaks: break
- * 1 opens `firstBreakAfterMinutes` after clock-in, break 2 opens
- * `secondBreakBeforeEndMinutes` before the planned end, and each window lasts
+ * The owner's schedule, topped up to the Nevada minimum. Two paid rest breaks:
+ * break 1 opens `firstBreakAfterMinutes` (2 h) after clock-in and break 2
+ * `secondBreakAfterMinutes` (6 h) after clock-in, and each window lasts
  * `windowMinutes`.
  *
  * A 30-minute unpaid meal is added at mid-shift for shifts of 8 hours or more
@@ -51,7 +51,7 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
   const flex = policy.windowMinutes * MINUTE;
   const clamp = (t: number, length: number) => Math.min(Math.max(t, start), end - length * MINUTE);
   const out: PlannedBreak[] = [];
-  const b1 = clamp(start + (policy.firstBreakAfterMinutes ?? 135) * MINUTE, policy.restMinutes);
+  const b1 = clamp(start + (policy.firstBreakAfterMinutes ?? 120) * MINUTE, policy.restMinutes);
   out.push({
     kind: "rest",
     paid: true,
@@ -60,7 +60,7 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
     windowStart: new Date(b1),
     windowEnd: new Date(clamp(b1 + flex, policy.restMinutes)),
   });
-  const b2 = clamp(end - (policy.secondBreakBeforeEndMinutes ?? 120) * MINUTE, policy.restMinutes);
+  const b2 = clamp(start + (policy.secondBreakAfterMinutes ?? 360) * MINUTE, policy.restMinutes);
   if (b2 > b1) {
     out.push({
       kind: "rest",
@@ -71,8 +71,10 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
       windowEnd: new Date(clamp(b2 + flex, policy.restMinutes)),
     });
   }
+  // The meal ("quick break") sits halfway between the first and second break.
   const meal = mealRequired(plannedMinutes);
-  const mid = clamp((start + end) / 2 - flex / 2, policy.mealMinutes);
+  const centre = b2 > b1 ? (b1 + b2) / 2 : (start + end) / 2;
+  const mid = clamp(centre - flex / 2, policy.mealMinutes);
   if (meal) {
     out.push({
       kind: "meal",
@@ -86,17 +88,18 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
 
   // Nevada minimum (NAC 608.145): long shifts need a third rest break at 11
   // hours worked and a fourth at 15. Each extra break goes into the largest
-  // gap between the breaks already planned, so the v0 timing of breaks 1 and 2
-  // never changes.
+  // gap between the breaks already planned (or between the last one and the
+  // end of the shift), so the timing of breaks 1 and 2 never changes.
   const worked = plannedMinutes - (meal ? policy.mealMinutes : 0);
   const extra = requiredRestBreaks(worked) - out.filter((b) => b.kind === "rest").length;
-  const anchors = out.map((b) => b.windowStart.getTime());
+  const anchors = [...out.map((b) => b.windowStart.getTime()), end];
   for (let i = 0; i < extra; i++) {
     anchors.sort((a, b) => a - b);
     let at = 0;
     let gap = -1;
     for (let j = 1; j < anchors.length; j++) {
-      if (anchors[j] - anchors[j - 1] > gap) {
+      // On a tie the later gap wins, so the end of a long shift is covered.
+      if (anchors[j] - anchors[j - 1] >= gap) {
         gap = anchors[j] - anchors[j - 1];
         at = j;
       }
@@ -195,7 +198,7 @@ export function breakPolicyFrom(b: {
   windowMinutes: number;
   restPolicy: "fixed_two" | "nevada_table";
   firstBreakAfterMinutes: number;
-  secondBreakBeforeEndMinutes: number;
+  secondBreakAfterMinutes: number;
 }): BreakPolicy {
   return {
     restMinutes: b.restMinutes,
@@ -203,6 +206,6 @@ export function breakPolicyFrom(b: {
     windowMinutes: b.windowMinutes,
     restPolicy: b.restPolicy,
     firstBreakAfterMinutes: b.firstBreakAfterMinutes,
-    secondBreakBeforeEndMinutes: b.secondBreakBeforeEndMinutes,
+    secondBreakAfterMinutes: b.secondBreakAfterMinutes,
   };
 }

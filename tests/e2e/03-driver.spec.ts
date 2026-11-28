@@ -17,11 +17,28 @@ test.describe.serial("Driver on a phone", () => {
     await expect(page.getByText("101", { exact: true })).toBeVisible();
   });
 
-  test("sends radio code 10-8", async ({ page }) => {
+  test("shows the big clock and today's break times", async ({ page }) => {
     await signIn(page, "driver");
-    await page.getByRole("button", { name: "10-8 In Service" }).click();
-    await expect(page.getByText("Sent 10-8 In Service")).toBeVisible();
-    await expect(page.getByRole("button", { name: "10-8 In Service" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("timer")).toHaveText(/\d{1,2}:\d{2}/);
+    await expect(page.getByText("Your breaks today")).toBeVisible();
+    await expect(page.getByText("First break").first()).toBeVisible();
+  });
+
+  test("sends 10-8 from the yard", async ({ page }) => {
+    await signIn(page, "driver");
+    await page.getByRole("button", { name: "10-8 from the yard" }).click();
+    await expect(page.getByText("Sent 10-8 from the yard")).toBeVisible();
+    await expect(page.getByRole("button", { name: "10-8 from the yard" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("starts a break and comes back with 10-8 from that break", async ({ page }) => {
+    await signIn(page, "driver");
+    await page.getByRole("button", { name: "Start break", exact: true }).click();
+    await expect(page.getByText("Break started. Dispatch has been told.")).toBeVisible();
+    const back = page.getByRole("button", { name: /^10-8 from (first|second) break$/ }).first();
+    await back.click();
+    await expect(page.getByText(/Sent 10-8 from (first|second) break\. Break ended\./)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start break", exact: true })).toBeVisible();
   });
 
   test("submits the pre-trip inspection", async ({ page }) => {
@@ -80,12 +97,14 @@ test.describe.serial("Driver on a phone", () => {
     await signIn(page, "driver");
     await page.goto("/m/assist");
     await page.getByLabel("Passenger name").fill(PASSENGER);
+    await page.getByRole("button", { name: "Add another passenger" }).click();
+    await page.getByLabel("Passenger 2 name").fill("Sam Second");
     await page.getByLabel("Airline").click();
     await page.getByRole("option", { name: /Southwest Airlines/ }).click();
     await page.getByLabel("Flight number").fill("WN 1234");
     await page.getByRole("button", { name: "Submit 10-51 request" }).click();
     await expect(page.getByText("Request sent to dispatch")).toBeVisible();
-    await expect(page.getByText(PASSENGER).first()).toBeVisible();
+    await expect(page.getByText(`${PASSENGER}, Sam Second`).first()).toBeVisible();
   });
 
   test("submits a time off request", async ({ page }) => {

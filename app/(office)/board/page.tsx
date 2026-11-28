@@ -100,7 +100,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
         eta: next ? { stop: next.stop.code, distance: next.distance, seconds: etaSeconds(next.distance, pos?.speed_mps) } : null,
         fatigue: fatigueByEmployee.get(shift.employee_id) ?? [],
         radio: shift.radio_status
-          ? { code: shift.radio_status, label: radio?.label ?? null, alert: radio?.is_alert ?? false, at: shift.radio_status_at }
+          ? { code: shift.radio_status, label: shift.radio_note ?? radio?.label ?? null, alert: radio?.is_alert ?? false, at: shift.radio_status_at }
           : null,
       };
     });

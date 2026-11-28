@@ -1,10 +1,12 @@
-import { Megaphone } from "lucide-react";
+import { ChevronRight, Megaphone } from "lucide-react";
+import Link from "next/link";
 import { getActiveShift, getLastShift, startOfToday } from "@/components/field/data";
 import { LiveRefresh } from "@/components/realtime/use-live-refresh";
 import { requireAuth } from "@/lib/auth/session";
 import { fmtDate } from "@/lib/format";
 import { AssistSection, DriverChecklist, type DriverTask, type OpenAssist, type TaskState } from "./_components/driver-tasks";
 import { BreakTimeline, type TimelineBreak } from "./_components/break-timeline";
+import { DashboardClock } from "./_components/dashboard-clock";
 import { RadioPanel } from "./_components/radio-panel";
 import { ShiftCard } from "./_components/shift-card";
 import { DefectQueue } from "./defects/defect-queue";
@@ -27,7 +29,7 @@ export default async function FieldHome() {
   const lastShift = shift ? null : await getLastShift(auth);
   const since = startOfToday(auth);
 
-  const [breaksRes, codesRes, otRes, assistRes, inspRes, sheetRes, eosRes] = await Promise.all([
+  const [breaksRes, codesRes, otRes, offersRes, assistRes, inspRes, sheetRes, eosRes] = await Promise.all([
     shift
       ? auth.supabase
           .from("breaks")
@@ -40,7 +42,7 @@ export default async function FieldHome() {
     isDriver
       ? auth.supabase
           .from("radio_codes")
-          .select("id, code, label, is_alert")
+          .select("id, code, label, is_alert, driver_selectable")
           .eq("organization_id", org.id)
           .eq("active", true)
           .order("sort")
@@ -55,6 +57,12 @@ export default async function FieldHome() {
           .order("created_at", { ascending: false })
           .limit(1)
       : null,
+    auth.supabase
+      .from("ot_offers")
+      .select("id, eligible_roles")
+      .eq("organization_id", org.id)
+      .eq("status", "open")
+      .gt("bid_closes_at", new Date().toISOString()),
     isDriver
       ? auth.supabase
           .from("assist_requests")
@@ -80,6 +88,8 @@ export default async function FieldHome() {
   const breaks: TimelineBreak[] = breaksRes?.data ?? [];
   const onBreak = breaks.some((b) => b.started_at && !b.ended_at);
   const overtime = otRes?.data?.[0] ?? null;
+  // Offers limited to other roles can't be bid on, so they don't count.
+  const openOffers = (offersRes.data ?? []).filter((o) => o.eligible_roles.length === 0 || o.eligible_roles.includes(role)).length;
   const openAssists: OpenAssist[] = (assistRes?.data ?? []) as OpenAssist[];
 
   // Today's checklist: each step's state comes from what has been saved or submitted.
@@ -118,28 +128,17 @@ export default async function FieldHome() {
     <div className="flex flex-col gap-4">
       <LiveRefresh
         organizationId={org.id}
-        tables={["shifts", "breaks", "vehicles", "assist_requests", "announcements", ...(role === "technician" ? ["defects"] : [])]}
+        tables={["shifts", "breaks", "vehicles", "assist_requests", "announcements", "ot_offers", ...(role === "technician" ? ["defects"] : [])]}
       />
 
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">
-          {greeting(hour)}, {employee.first_name}
-        </h1>
-        <p className="text-sm text-muted">{fmtDate(now, tz, "EEEE, MMMM d")}</p>
-      </div>
-
-      {overtime ? (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-warning/30 bg-warning-soft px-4 py-3"
-        >
-          <Megaphone className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <div className="min-w-0 text-sm">
-            <p className="font-semibold text-warning">Overtime available</p>
-            <p className="text-fg">{overtime.message}</p>
-          </div>
-        </div>
-      ) : null}
+      <DashboardClock
+        greeting={`${greeting(hour)}, ${employee.first_name}`}
+        dateLabel={fmtDate(now, tz, "EEEE, MMMM d")}
+        timeZone={tz}
+        clock24h={settings.clock24h}
+        breaks={breaks}
+        clockedIn={Boolean(shift)}
+      />
 
       <ShiftCard
         shift={shift}
@@ -151,14 +150,22 @@ export default async function FieldHome() {
       />
 
       {shift ? (
-        <BreakTimeline breaks={breaks} timeZone={tz} clock24h={settings.clock24h} mealWaived={shift.meal_waived} />
+        <BreakTimeline
+          breaks={breaks}
+          timeZone={tz}
+          clock24h={settings.clock24h}
+          mealWaived={shift.meal_waived}
+          canRadio={isDriver}
+        />
       ) : null}
 
       {isDriver && shift ? (
         <RadioPanel
           codes={codesRes?.data ?? []}
           current={shift.radio_status}
+          currentNote={shift.radio_note}
           currentAt={shift.radio_status_at}
+          breaks={breaks}
           timeZone={tz}
           clock24h={settings.clock24h}
         />
@@ -169,6 +176,25 @@ export default async function FieldHome() {
 
       {role === "fueler" ? <FuelQueue auth={auth} /> : null}
       {role === "technician" ? <DefectQueue auth={auth} /> : null}
+
+      {overtime || openOffers ? (
+        <Link
+          href="/m/overtime"
+          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-warning/30 bg-warning-soft px-4 py-3 transition-colors hover:border-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Megaphone className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold text-warning">Overtime available</p>
+            {overtime ? <p className="text-fg">{overtime.message}</p> : null}
+            {openOffers ? (
+              <p className="text-fg">
+                {openOffers} open overtime shift{openOffers === 1 ? "" : "s"} to bid on.
+              </p>
+            ) : null}
+          </div>
+          <ChevronRight className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+        </Link>
+      ) : null}
     </div>
   );
 }

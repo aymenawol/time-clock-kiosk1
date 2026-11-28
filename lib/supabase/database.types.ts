@@ -3010,6 +3010,7 @@ export type Database = {
           meal_waived: boolean
           notes: string | null
           organization_id: string
+          radio_note: string | null
           radio_status: string | null
           radio_status_at: string | null
           route_id: string | null
@@ -3041,6 +3042,7 @@ export type Database = {
           meal_waived?: boolean
           notes?: string | null
           organization_id: string
+          radio_note?: string | null
           radio_status?: string | null
           radio_status_at?: string | null
           route_id?: string | null
@@ -3072,6 +3074,7 @@ export type Database = {
           meal_waived?: boolean
           notes?: string | null
           organization_id?: string
+          radio_note?: string | null
           radio_status?: string | null
           radio_status_at?: string | null
           route_id?: string | null
@@ -3538,6 +3541,7 @@ export type Database = {
           meal_waived: boolean
           notes: string | null
           organization_id: string
+          radio_note: string | null
           radio_status: string | null
           radio_status_at: string | null
           route_id: string | null
@@ -3578,6 +3582,7 @@ export type Database = {
           meal_waived: boolean
           notes: string | null
           organization_id: string
+          radio_note: string | null
           radio_status: string | null
           radio_status_at: string | null
           route_id: string | null
@@ -3785,7 +3790,10 @@ export type Database = {
         Args: { p_employee_id: string; p_pin: string }
         Returns: undefined
       }
-      set_radio_status: { Args: { p_code: string }; Returns: Json }
+      set_radio_status: {
+        Args: { p_code: string; p_context?: string }
+        Returns: Json
+      }
       set_vehicle_status: {
         Args: {
           p_reason: string

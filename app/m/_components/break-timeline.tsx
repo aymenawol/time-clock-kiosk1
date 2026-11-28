@@ -9,20 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { useAction } from "@/components/ui/use-action";
 import { cn } from "@/lib/cn";
+import { breakName, breakRadioContext } from "@/lib/break-names";
 import { fmtMinutes, fmtTime } from "@/lib/format";
 import type { Break } from "@/lib/supabase/types";
-import { endBreak, startBreak } from "./actions";
+import { endBreak, setRadioStatus, startBreak } from "./actions";
 
 export type TimelineBreak = Pick<
   Break,
   "id" | "kind" | "sequence" | "paid" | "planned_minutes" | "window_start" | "window_end" | "started_at" | "ended_at" | "status"
 >;
 
-function breakName(b: TimelineBreak, all: TimelineBreak[]) {
-  const base = b.kind === "rest" ? "Rest break" : "Meal break";
-  const sameKind = all.filter((x) => x.kind === b.kind).length;
-  return sameKind > 1 ? `${base} ${b.sequence}` : base;
-}
 
 function WindowHint({ b, tz, clock24h }: { b: TimelineBreak; tz: string; clock24h: boolean }) {
   const now = useNow();
@@ -46,20 +42,25 @@ export function BreakTimeline({
   timeZone,
   clock24h,
   mealWaived,
+  canRadio = false,
 }: {
   breaks: TimelineBreak[];
   timeZone: string;
   clock24h: boolean;
   mealWaived: boolean;
+  /** Drivers end a break by radioing "10-8 from ... break". */
+  canRadio?: boolean;
 }) {
-  const [runStart, starting] = useAction(startBreak, { success: "Break started" });
-  const [runEnd, ending] = useAction(endBreak, { success: "Break ended. Welcome back." });
-  const busy = starting || ending;
+  const [runStart, starting] = useAction(startBreak, { success: "Break started. Dispatch has been told." });
+  const [runEnd, ending] = useAction(endBreak, { success: "Break ended. Dispatch has been told." });
+  const [runRadio, radioing] = useAction(setRadioStatus, { success: (d) => `Sent ${d.code} ${d.label}. Break ended.` });
+  const busy = starting || ending || radioing;
 
   const current = breaks.find((b) => b.started_at && !b.ended_at) ?? null;
   const hasMeal = breaks.some((b) => b.kind === "meal");
   const showMeal = hasMeal || !mealWaived;
   const fmt = (d: string | null) => fmtTime(d, timeZone, clock24h);
+  const backContext = current && canRadio ? breakRadioContext(current.kind, current.sequence) : null;
 
   return (
     <Card>
@@ -79,7 +80,7 @@ export function BreakTimeline({
                 )}
               >
                 <p className="text-sm font-medium">
-                  {breakName(current, breaks)} · {current.planned_minutes} min{current.paid ? " paid" : " unpaid"}
+                  {breakName(current.kind, current.sequence)} · {current.planned_minutes} min{current.paid ? " paid" : " unpaid"}
                 </p>
                 <p className="mt-1 font-mono text-5xl font-semibold tabular tracking-tight" suppressHydrationWarning>
                   {text}
@@ -94,9 +95,26 @@ export function BreakTimeline({
               </div>
             )}
           />
-          <Button size="xl" className="mt-3 w-full" loading={ending} disabled={busy} onClick={() => void runEnd({})}>
-            <TimerReset /> End break
-          </Button>
+          {backContext ? (
+            <>
+              <Button
+                size="xl"
+                className="mt-3 w-full"
+                loading={radioing}
+                disabled={busy}
+                onClick={() => void runRadio({ code: "10-8", context: backContext })}
+              >
+                <TimerReset /> 10-8 from {breakName(current!.kind, current!.sequence).toLowerCase()}
+              </Button>
+              <Button variant="ghost" className="mt-1 w-full" loading={ending} disabled={busy} onClick={() => void runEnd({})}>
+                End break without a radio call
+              </Button>
+            </>
+          ) : (
+            <Button size="xl" className="mt-3 w-full" loading={ending} disabled={busy} onClick={() => void runEnd({})}>
+              <TimerReset /> End break
+            </Button>
+          )}
         </div>
       ) : null}
 
@@ -115,7 +133,7 @@ export function BreakTimeline({
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium text-fg">{breakName(b, breaks)}</p>
+                  <p className="font-medium text-fg">{breakName(b.kind, b.sequence)}</p>
                   <span className="text-xs text-muted">
                     {b.planned_minutes} min · {b.paid ? "paid" : "unpaid"}
                   </span>
@@ -146,7 +164,7 @@ export function BreakTimeline({
             disabled={busy}
             onClick={() => void runStart({ kind: "rest" })}
           >
-            <Coffee /> Start rest break
+            <Coffee /> Start break
           </Button>
           {showMeal ? (
             <Button
@@ -156,7 +174,7 @@ export function BreakTimeline({
               disabled={busy}
               onClick={() => void runStart({ kind: "meal" })}
             >
-              <Utensils /> Start meal break
+              <Utensils /> Start quick break
             </Button>
           ) : null}
         </div>

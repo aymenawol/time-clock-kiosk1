@@ -4,7 +4,7 @@ import type { Place } from "./geo";
 
 /** Shift fields the board, sign-in sheet and compliance pages share. */
 export const SHIFT_OPS_SELECT = `id, employee_id, work_date, status, clock_in_at, clock_out_at, source_in, source_out,
-  scheduled_start, scheduled_end, radio_status, radio_status_at, vehicle_id, tablet_id, route_id, meal_waived,
+  scheduled_start, scheduled_end, radio_status, radio_status_at, radio_note, vehicle_id, tablet_id, route_id, meal_waived,
   compliance_verdict, compliance_note, compliance_at,
   employee:employees!shifts_employee_id_fkey(id, first_name, last_name, employee_number, role),
   vehicle:vehicles(id, number, status, powertrain, energy_level),

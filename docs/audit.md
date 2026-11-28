@@ -206,7 +206,7 @@ bugs and security holes are fixed. All values are per-organization settings
 
 | Rule | v0 behaviour | v0 source | Rebuild |
 |---|---|---|---|
-| Breaks | Two paid 15-minute rest breaks. Break 1 window opens 135 min after start, break 2 opens 120 min before the planned end. Each window lasts 45 min. Planned shift is 480 min when unscheduled | migration `20260601000001` `generate_breaks` | `breaks.restPolicy = "fixed_two"` (default), `lib/labor/breaks.ts` |
+| Breaks | Two paid 15-minute rest breaks. v0 opened break 1 at 135 min after start and break 2 at 120 min before the planned end. Changed by the owner on 2026-11-28: break 1 opens 2 h after clock-in, break 2 opens 6 h after clock-in, and the meal ("quick break") sits halfway between them. Each window lasts 45 min. Planned shift is 480 min when unscheduled | migration `20260601000001` `generate_breaks` | `breaks.restPolicy = "fixed_two"` (default), `lib/labor/breaks.ts` |
 | Break reminder / overrun | Reminder at 17 min (2 min grace), overrun at 20 min (5 min grace). A missed break is one still pending after its window closes. The dispatcher re-opens it with a new 45-minute window | `supabase/functions/break-monitor`, `app/dispatcher/actions.ts` | `private.run_break_monitor`, `reopen_break` |
 | Break alert recipients | Missed: dispatcher, coordinator, supervisor. Overrun: dispatcher, management, supervisor | break-monitor | same; management maps to admin |
 | Lunch | `has_lunch` / `lunch_waiver` flags on the sign-in | sign-in sheet | `shifts.meal_waived`; 30-minute unpaid meal planned for 8 h shifts |
@@ -257,3 +257,12 @@ favour of the law:
    NRS 608.018 applies it only below 1.5x minimum wage. The owner chose the
    Nevada rule in CLAUDE.md, so the rebuild applies it, and an employee can be
    marked daily-OT exempt (4x10 agreement, CBA, Motor Carrier Act).
+
+## 7. Driver dashboard (owner's notes, 2026-11-28)
+
+- A large live clock is always at the top of the driver home page, next to today's first break, quick break and second break times.
+- Breaks open 2 h and 6 h after clock-in on every shift. The 30-minute meal is the "quick break", placed between them. Shifts of 11 h or more still get the extra Nevada rest breaks, now placed after break 2.
+- The radio panel has five status calls: 10-8 from the yard, 10-8 from first break, 10-8 from quick break, 10-8 from second break, and 10-7 to the yard at the end of the shift. Each one notifies admins, dispatchers and supervisors, and the note shows on the dispatch board. A "10-8 from ... break" also ends that break if it is still running. 10-7 takes two taps, no longer puts the bus in the shop, and opens End of shift.
+- Starting and ending a break notifies admins, dispatchers and supervisors, from both the phone and the kiosk. The 15-minute countdown is unchanged.
+- The 10-51 button opens the passenger form (one or more names, airline and flight number), which goes to dispatch.
+- "Overtime available" moved to the bottom of the home page. It shows the overtime announcement and the number of open overtime shifts to bid on.

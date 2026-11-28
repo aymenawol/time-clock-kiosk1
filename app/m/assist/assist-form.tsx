@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Send } from "lucide-react";
+import { AlertTriangle, Check, Plus, Send, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -29,7 +29,7 @@ export function AssistForm({
   escalationMinutes: number;
 }) {
   const listId = useId();
-  const [passenger, setPassenger] = useState("");
+  const [passengers, setPassengers] = useState<string[]>([""]);
   const [query, setQuery] = useState("");
   const [airlineId, setAirlineId] = useState("");
   const [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function AssistForm({
   const [run, pending, errors] = useAction(createAssist, {
     success: "Request sent to dispatch",
     onSuccess: () => {
-      setPassenger("");
+      setPassengers([""]);
       setQuery("");
       setAirlineId("");
       setFlight("");
@@ -50,7 +50,8 @@ export function AssistForm({
     const q = query.trim().toLowerCase();
     return airlines.filter((a) => !q || a.name.toLowerCase().includes(q) || (a.code ?? "").toLowerCase().includes(q));
   }, [airlines, query]);
-  const ready = passenger.trim() && airlineId && flight.trim();
+  const names = passengers.map((p) => p.trim()).filter(Boolean);
+  const ready = names.length > 0 && airlineId && flight.trim();
 
   function pick(a: AirlineOption) {
     setAirlineId(a.id);
@@ -66,7 +67,7 @@ export function AssistForm({
           className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (ready) void run({ passengerName: passenger, airlineId, flightNumber: flight });
+            if (ready) void run({ passengerNames: names, airlineId, flightNumber: flight });
           }}
         >
           {openCount > 0 ? (
@@ -85,17 +86,44 @@ export function AssistForm({
             </div>
           </Field>
 
-          <Field label="Passenger name" htmlFor="as-passenger" error={errors.passengerName?.[0]}>
-            <Input
-              id="as-passenger"
-              className="h-12 text-base"
-              placeholder="Full name"
-              autoComplete="off"
-              required
-              maxLength={120}
-              value={passenger}
-              onChange={(e) => setPassenger(e.target.value)}
-            />
+          <Field
+            label={passengers.length > 1 ? `Passenger names (${passengers.length})` : "Passenger name"}
+            htmlFor="as-passenger-0"
+            error={errors.passengerNames?.[0]}
+          >
+            <div className="flex flex-col gap-2">
+              {passengers.map((p, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    id={`as-passenger-${i}`}
+                    className="h-12 flex-1 text-base"
+                    placeholder={i === 0 ? "Full name" : `Passenger ${i + 1}`}
+                    aria-label={i === 0 ? undefined : `Passenger ${i + 1} name`}
+                    autoComplete="off"
+                    required={i === 0}
+                    maxLength={120}
+                    value={p}
+                    onChange={(e) => setPassengers((all) => all.map((x, j) => (j === i ? e.target.value : x)))}
+                  />
+                  {passengers.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove passenger ${i + 1}`}
+                      onClick={() => setPassengers((all) => all.filter((_, j) => j !== i))}
+                    >
+                      <X />
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+              {passengers.length < 10 ? (
+                <Button type="button" variant="secondary" className="self-start" onClick={() => setPassengers((all) => [...all, ""])}>
+                  <Plus /> Add another passenger
+                </Button>
+              ) : null}
+            </div>
           </Field>
 
           <Field
