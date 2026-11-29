@@ -156,6 +156,10 @@ export default async function FieldHome() {
           clock24h={settings.clock24h}
           mealWaived={shift.meal_waived}
           canRadio={isDriver}
+          radioStart={
+            isDriver &&
+            ["10-39", "10-37"].every((code) => (codesRes?.data ?? []).some((c) => c.code === code && c.driver_selectable))
+          }
         />
       ) : null}
 

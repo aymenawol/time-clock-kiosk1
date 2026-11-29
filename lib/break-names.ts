@@ -19,5 +19,13 @@ export function breakRadioContext(kind: "rest" | "meal", sequence: number): Extr
 }
 
 /** Where a radio status comes from; set_radio_status turns these into "from first break" and so on. */
-export const RADIO_CONTEXTS = ["yard", "first_break", "quick_break", "second_break", "end_of_shift"] as const;
+export const RADIO_CONTEXTS = [
+  "yard",
+  "to_break",
+  "first_break",
+  "to_quick_break",
+  "quick_break",
+  "second_break",
+  "end_of_shift",
+] as const;
 export type RadioContext = (typeof RADIO_CONTEXTS)[number];

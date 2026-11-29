@@ -29,6 +29,6 @@ export const setRadioStatus = action(
   },
   async ({ code, context }, ctx) => {
     const res = check(await ctx.supabase.rpc("set_radio_status", { p_code: code, p_context: context }));
-    return res as { code: string; label: string; vehicle_status: string | null; ended_break: boolean };
+    return res as { code: string; label: string; vehicle_status: string | null; ended_break: boolean; started_break?: boolean };
   },
 );

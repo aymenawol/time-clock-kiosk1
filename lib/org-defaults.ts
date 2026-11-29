@@ -84,8 +84,8 @@ export const RADIO_CODES: {
   sort: number;
 }[] = [
     { code: "10-8", label: "In Service", sets_vehicle_status: "in_service", notify_roles: ["admin", "dispatcher", "supervisor"], is_alert: false, driver_selectable: true, sort: 1 },
-    { code: "10-39", label: "On Break", sets_vehicle_status: "in_service", notify_roles: ["dispatcher", "supervisor"], is_alert: false, driver_selectable: true, sort: 2 },
-    { code: "10-37", label: "Fueling/Wash", sets_vehicle_status: "needs_fuel", notify_roles: ["dispatcher", "admin", "supervisor"], is_alert: false, driver_selectable: true, sort: 3 },
+    { code: "10-39", label: "Going to Break", sets_vehicle_status: null, notify_roles: ["admin", "dispatcher", "supervisor"], is_alert: false, driver_selectable: true, sort: 2 },
+    { code: "10-37", label: "Going to Quick Break", sets_vehicle_status: null, notify_roles: ["admin", "dispatcher", "supervisor"], is_alert: false, driver_selectable: true, sort: 3 },
     { code: "10-7", label: "To the Yard", sets_vehicle_status: null, notify_roles: ["admin", "dispatcher", "supervisor"], is_alert: false, driver_selectable: true, sort: 4 },
     { code: "10-51", label: "Assist Needed", sets_vehicle_status: null, notify_roles: ["dispatcher"], is_alert: true, driver_selectable: false, sort: 5 },
     { code: "10-33", label: "HAZARD", sets_vehicle_status: "safety_hold", notify_roles: ["dispatcher", "supervisor"], is_alert: true, driver_selectable: false, sort: 6 },

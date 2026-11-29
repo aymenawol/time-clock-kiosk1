@@ -17,17 +17,19 @@ export type RadioCode = Pick<Tables<"radio_codes">, "id" | "code" | "label" | "i
 
 type StatusButton = { key: string; code: string; context: RadioContext; label: string; note: string };
 
-/** The owner's five status calls, in the order a shift runs. */
+/** The owner's status calls, in the order a shift runs. */
 const STATUS_BUTTONS: StatusButton[] = [
   { key: "yard", code: "10-8", context: "yard", label: "from the yard", note: "from the yard" },
+  { key: "to-break", code: "10-39", context: "to_break", label: "going to break", note: "going to" },
   { key: "first", code: "10-8", context: "first_break", label: "from first break", note: "from first break" },
+  { key: "to-quick", code: "10-37", context: "to_quick_break", label: "going to quick break", note: "going to" },
   { key: "quick", code: "10-8", context: "quick_break", label: "from quick break", note: "from quick break" },
   { key: "second", code: "10-8", context: "second_break", label: "from second break", note: "from second break" },
   { key: "eos", code: "10-7", context: "end_of_shift", label: "to the yard, end of shift", note: "to the yard, end of shift" },
 ];
 
-/** Codes with their own buttons or flows, kept out of "Other codes". */
-const OWN_FLOW = new Set(["10-8", "10-7", "10-51"]);
+/** Codes with their own buttons or flows. */
+const OWN_FLOW = new Set(["10-8", "10-39", "10-37", "10-7", "10-51"]);
 
 export function RadioPanel({
   codes,
@@ -51,7 +53,8 @@ export function RadioPanel({
   const [armed, setArmed] = useState<string | null>(null);
   const disarm = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [run] = useAction(setRadioStatus, {
-    success: (d) => `Sent ${d.code} ${d.label}${d.ended_break ? ". Break ended." : ""}`,
+    success: (d) =>
+      `Sent ${d.code} ${d.label}${d.ended_break ? ". Break ended." : d.started_break ? ". Break started." : ""}`,
   });
 
   useEffect(() => () => {
@@ -103,9 +106,10 @@ export function RadioPanel({
           )
         }
       />
-      <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
         {statusButtons.map((b) => {
-          const isCurrent = current === b.code && currentNote === b.note;
+          // 10-8 has several buttons, told apart by the note ("from first break").
+          const isCurrent = current === b.code && (b.code !== "10-8" || currentNote === b.note);
           const isArmed = armed === b.key;
           const suggested = runningContext === b.context;
           const isEnd = b.context === "end_of_shift";
@@ -149,6 +153,37 @@ export function RadioPanel({
           );
         })}
 
+        {others.map((c) => {
+          const isCurrent = c.code === current && !currentNote;
+          const isArmed = armed === c.code;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              disabled={sending !== null}
+              aria-pressed={isCurrent}
+              aria-label={isArmed ? `Tap again to send ${c.code} ${c.label}` : `${c.code} ${c.label}`}
+              onClick={() => {
+                if (c.is_alert && needsSecondTap(c.code)) return;
+                void send(c.code, c.code);
+              }}
+              className={cn(
+                "relative flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border px-2 py-2 text-center transition-colors disabled:opacity-60",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isArmed
+                  ? "border-danger bg-danger text-white"
+                  : isCurrent
+                    ? "border-primary bg-primary-soft text-primary"
+                    : "border-border bg-surface text-fg hover:bg-surface-2",
+              )}
+            >
+              {isCurrent ? <Check className="absolute right-1.5 top-1.5 size-3.5" aria-hidden /> : null}
+              <span className="font-mono text-2xl font-semibold tabular">{sending === c.code ? "…" : c.code}</span>
+              <span className="text-sm font-medium leading-tight">{isArmed ? "Tap again to send" : c.label}</span>
+            </button>
+          );
+        })}
+
         {assist ? (
           <Link
             href="/m/assist"
@@ -166,39 +201,6 @@ export function RadioPanel({
         ) : null}
       </div>
 
-      {others.length ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-          <span className="text-xs font-medium text-muted">Other codes</span>
-          {others.map((c) => {
-            const isCurrent = c.code === current && !currentNote;
-            const isArmed = armed === c.code;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                disabled={sending !== null}
-                aria-pressed={isCurrent}
-                onClick={() => {
-                  if (c.is_alert && needsSecondTap(c.code)) return;
-                  void send(c.code, c.code);
-                }}
-                className={cn(
-                  "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors disabled:opacity-60",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isArmed
-                    ? "border-danger bg-danger text-white"
-                    : isCurrent
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "border-border bg-surface text-fg hover:bg-surface-2",
-                )}
-              >
-                <span className="font-mono font-semibold">{sending === c.code ? "…" : c.code}</span>
-                <span>{isArmed ? "Tap again" : c.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
     </Card>
   );
 }

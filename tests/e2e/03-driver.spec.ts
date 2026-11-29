@@ -33,12 +33,12 @@ test.describe.serial("Driver on a phone", () => {
 
   test("starts a break and comes back with 10-8 from that break", async ({ page }) => {
     await signIn(page, "driver");
-    await page.getByRole("button", { name: "Start break", exact: true }).click();
-    await expect(page.getByText("Break started. Dispatch has been told.")).toBeVisible();
+    await page.getByRole("button", { name: "10-39 going to break", exact: true }).click();
+    await expect(page.getByText(/Sent 10-39 going to (first|second) break\. Break started\./)).toBeVisible();
     const back = page.getByRole("button", { name: /^10-8 from (first|second) break$/ }).first();
     await back.click();
     await expect(page.getByText(/Sent 10-8 from (first|second) break\. Break ended\./)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Start break", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "10-39 Going to break", exact: true })).toBeVisible();
   });
 
   test("submits the pre-trip inspection", async ({ page }) => {

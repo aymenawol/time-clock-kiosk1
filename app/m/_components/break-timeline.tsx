@@ -43,6 +43,7 @@ export function BreakTimeline({
   clock24h,
   mealWaived,
   canRadio = false,
+  radioStart = false,
 }: {
   breaks: TimelineBreak[];
   timeZone: string;
@@ -50,10 +51,18 @@ export function BreakTimeline({
   mealWaived: boolean;
   /** Drivers end a break by radioing "10-8 from ... break". */
   canRadio?: boolean;
+  /** Drivers start a break by radioing 10-39 (break) or 10-37 (quick break). */
+  radioStart?: boolean;
 }) {
   const [runStart, starting] = useAction(startBreak, { success: "Break started. Dispatch has been told." });
   const [runEnd, ending] = useAction(endBreak, { success: "Break ended. Dispatch has been told." });
-  const [runRadio, radioing] = useAction(setRadioStatus, { success: (d) => `Sent ${d.code} ${d.label}. Break ended.` });
+  const [runRadio, radioing] = useAction(setRadioStatus, {
+    success: (d) => `Sent ${d.code} ${d.label}.${d.ended_break ? " Break ended." : d.started_break ? " Break started." : ""}`,
+  });
+  const begin = (kind: "rest" | "meal") =>
+    radioStart
+      ? runRadio(kind === "rest" ? { code: "10-39", context: "to_break" } : { code: "10-37", context: "to_quick_break" })
+      : runStart({ kind });
   const busy = starting || ending || radioing;
 
   const current = breaks.find((b) => b.started_at && !b.ended_at) ?? null;
@@ -160,21 +169,21 @@ export function BreakTimeline({
           <Button
             size="lg"
             variant="secondary"
-            loading={starting}
+            loading={starting || radioing}
             disabled={busy}
-            onClick={() => void runStart({ kind: "rest" })}
+            onClick={() => void begin("rest")}
           >
-            <Coffee /> Start break
+            <Coffee /> {radioStart ? "10-39 Going to break" : "Start break"}
           </Button>
           {showMeal ? (
             <Button
               size="lg"
               variant="secondary"
-              loading={starting}
+              loading={starting || radioing}
               disabled={busy}
-              onClick={() => void runStart({ kind: "meal" })}
+              onClick={() => void begin("meal")}
             >
-              <Utensils /> Start quick break
+              <Utensils /> {radioStart ? "10-37 Going to quick break" : "Start quick break"}
             </Button>
           ) : null}
         </div>

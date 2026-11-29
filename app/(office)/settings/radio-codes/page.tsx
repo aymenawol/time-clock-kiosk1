@@ -55,7 +55,7 @@ export default async function RadioCodesPage() {
         }
       />
       {rows.length === 0 ? (
-        <EmptyState icon={Radio} title="No radio codes yet" description="Add 10-8 (in service), 10-39 (on break) and the others you use." />
+        <EmptyState icon={Radio} title="No radio codes yet" description="Add 10-8 (in service), 10-39 (going to break), 10-37 (going to quick break) and the others you use." />
       ) : (
         <Table>
           <THead>
