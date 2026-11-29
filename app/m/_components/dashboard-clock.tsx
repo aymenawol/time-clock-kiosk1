@@ -1,12 +1,11 @@
 "use client";
 
-import { Coffee, Utensils } from "lucide-react";
 import { useNow } from "@/components/field/use-now";
 import { Card } from "@/components/ui/card";
 import { breakName } from "@/lib/break-names";
 import { cn } from "@/lib/cn";
 import { fmtTime } from "@/lib/format";
-import type { TimelineBreak } from "./break-timeline";
+import { BreakIcon, type TimelineBreak } from "./break-timeline";
 
 function clockParts(ms: number, timeZone: string, clock24h: boolean) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -85,7 +84,7 @@ export function DashboardClock({
                       )}
                       aria-hidden
                     >
-                      {b.kind === "meal" ? <Utensils className="size-4" /> : <Coffee className="size-4" />}
+                      <BreakIcon kind={b.kind} className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1 whitespace-nowrap text-base font-medium text-fg">{breakName(b.kind, b.sequence)}</span>
                     <span className={cn("whitespace-nowrap font-mono text-lg font-semibold tabular sm:text-xl", done ? "text-muted line-through" : "text-fg")}>

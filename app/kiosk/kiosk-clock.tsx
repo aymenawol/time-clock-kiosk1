@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Coffee, LogIn, LogOut, TimerReset, Utensils } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Coffee, LogIn, LogOut, Timer, TimerReset, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/shell/brand";
@@ -15,6 +15,7 @@ const ACTION_META = {
   clock_in: { label: "Clock in", icon: LogIn, variant: "success" as const },
   clock_out: { label: "Clock out", icon: LogOut, variant: "danger" as const },
   start_rest: { label: "Start rest break", icon: Coffee, variant: "secondary" as const },
+  start_quick: { label: "Start quick break", icon: Timer, variant: "secondary" as const },
   start_meal: { label: "Start meal break", icon: Utensils, variant: "secondary" as const },
   end_break: { label: "End break", icon: TimerReset, variant: "primary" as const },
 };

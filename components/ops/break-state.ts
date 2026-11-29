@@ -13,7 +13,7 @@ export interface BreakRow {
   status: BreakStatus;
 }
 
-export const BREAK_KIND_LABEL: Record<BreakKind, string> = { rest: "Rest", meal: "Meal" };
+export const BREAK_KIND_LABEL: Record<BreakKind, string> = { rest: "Rest", quick: "Quick", meal: "Meal" };
 
 const ts = (s: string | null) => (s ? new Date(s).getTime() : Number.POSITIVE_INFINITY);
 

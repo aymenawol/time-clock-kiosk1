@@ -206,7 +206,7 @@ bugs and security holes are fixed. All values are per-organization settings
 
 | Rule | v0 behaviour | v0 source | Rebuild |
 |---|---|---|---|
-| Breaks | Two paid 15-minute rest breaks. v0 opened break 1 at 135 min after start and break 2 at 120 min before the planned end. Changed by the owner on 2026-11-28: break 1 opens 2 h after clock-in, break 2 opens 6 h after clock-in, and the meal ("quick break") sits halfway between them. Each window lasts 45 min. Planned shift is 480 min when unscheduled | migration `20260601000001` `generate_breaks` | `breaks.restPolicy = "fixed_two"` (default), `lib/labor/breaks.ts` |
+| Breaks | Two paid 15-minute rest breaks. v0 opened break 1 at 135 min after start and break 2 at 120 min before the planned end. Changed by the owner on 2026-11-28: break 1 opens 2 h after clock-in and break 2 opens 6 h after clock-in. Between them come a paid 10-minute quick break and, on 8-hour shifts, the unpaid 30-minute meal. Each window lasts 45 min. Planned shift is 480 min when unscheduled | migration `20260601000001` `generate_breaks` | `breaks.restPolicy = "fixed_two"` (default), `lib/labor/breaks.ts` |
 | Break reminder / overrun | Reminder at 17 min (2 min grace), overrun at 20 min (5 min grace). A missed break is one still pending after its window closes. The dispatcher re-opens it with a new 45-minute window | `supabase/functions/break-monitor`, `app/dispatcher/actions.ts` | `private.run_break_monitor`, `reopen_break` |
 | Break alert recipients | Missed: dispatcher, coordinator, supervisor. Overrun: dispatcher, management, supervisor | break-monitor | same; management maps to admin |
 | Lunch | `has_lunch` / `lunch_waiver` flags on the sign-in | sign-in sheet | `shifts.meal_waived`; 30-minute unpaid meal planned for 8 h shifts |
@@ -261,7 +261,7 @@ favour of the law:
 ## 7. Driver dashboard (owner's notes, 2026-11-28)
 
 - A large live clock is always at the top of the driver home page, next to today's first break, quick break and second break times.
-- Breaks open 2 h and 6 h after clock-in on every shift. The 30-minute meal is the "quick break", placed between them. Shifts of 11 h or more still get the extra Nevada rest breaks, now placed after break 2.
+- Breaks open 2 h and 6 h after clock-in on every shift. Regular breaks are 15 minutes. The quick break is a separate paid 10-minute break between them (a 10-minute break is paid time under federal rules, 29 CFR 785.18), and the unpaid 30-minute meal stays on 8-hour shifts for NRS 608.019. The quick break counts toward the Nevada rest minimum. Shifts of 11 h or more still get the extra Nevada rest breaks, now placed after break 2.
 - The radio panel has five status calls: 10-8 from the yard, 10-8 from first break, 10-8 from quick break, 10-8 from second break, and 10-7 to the yard at the end of the shift. Each one notifies admins, dispatchers and supervisors, and the note shows on the dispatch board. A "10-8 from ... break" also ends that break if it is still running. 10-7 takes two taps, no longer puts the bus in the shop, and opens End of shift.
 - 10-39 means "going to break" and 10-37 "going to quick break" (owner, 2026-11-28; 10-37 used to be fueling/wash). Each starts that break and its countdown and sends one notice; the break card's start buttons send them too.
 - Starting and ending a break notifies admins, dispatchers and supervisors, from both the phone and the kiosk. The 15-minute countdown is unchanged.

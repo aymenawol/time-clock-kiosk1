@@ -58,6 +58,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       { key: "defaultShiftMinutes", label: "Default shift length (min)", type: "number", min: 60, max: 960, step: 15, hint: "Used to plan breaks when a shift has no scheduled end." },
       { key: "reminderGraceMinutes", label: "Overstay reminder (min)", type: "number", min: 0, max: 30, step: 1, hint: "Reminder is sent this long after a break window opens." },
       { key: "overrunGraceMinutes", label: "Overstay alert (min)", type: "number", min: 1, max: 60, step: 1, hint: "Alert dispatch when a break runs this far over." },
+      { key: "quickMinutes", label: "Quick break duration (min)", type: "number", min: 5, max: 20, step: 1, hint: "Paid break between the first and second break." },
       { key: "mealMinutes", label: "Meal break duration (min)", type: "number", min: 30, max: 120, step: 5, hint: "Unpaid meal for shifts of 8 hours or more (NRS 608.019)." },
       { key: "reopenWindowMinutes", label: "Dispatcher re-open window (min)", type: "number", min: 5, max: 180, step: 5, hint: "How long a missed break can be re-enabled by dispatch." },
     ],

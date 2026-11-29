@@ -25,6 +25,8 @@ export function mealRequired(onDutyMinutes: number): boolean {
 
 export interface BreakPolicy {
   restMinutes: number;
+  /** Paid quick break between breaks 1 and 2 ("fixed_two" only). 0 or unset = none. */
+  quickMinutes?: number;
   mealMinutes: number;
   windowMinutes: number;
   /** Defaults to "nevada_table". "fixed_two" reproduces the v0 schedule. */
@@ -71,10 +73,23 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
       windowEnd: new Date(clamp(b2 + flex, policy.restMinutes)),
     });
   }
-  // The meal ("quick break") sits halfway between the first and second break.
+  // Between breaks 1 and 2: the paid quick break, then the unpaid meal on
+  // 8-hour shifts, spaced evenly. With no meal the quick break sits halfway.
   const meal = mealRequired(plannedMinutes);
-  const centre = b2 > b1 ? (b1 + b2) / 2 : (start + end) / 2;
-  const mid = clamp(centre - flex / 2, policy.mealMinutes);
+  const quick = policy.quickMinutes ?? 0;
+  if (quick > 0 && b2 > b1) {
+    const q = clamp(b1 + (b2 - b1) / (meal ? 3 : 2), quick);
+    out.push({
+      kind: "quick",
+      paid: true,
+      sequence: 1,
+      plannedMinutes: quick,
+      windowStart: new Date(q),
+      windowEnd: new Date(clamp(q + flex, quick)),
+    });
+  }
+  const mealAt = b2 > b1 ? (quick > 0 ? b1 + ((b2 - b1) * 2) / 3 : (b1 + b2) / 2 - flex / 2) : (start + end) / 2 - flex / 2;
+  const mid = clamp(mealAt, policy.mealMinutes);
   if (meal) {
     out.push({
       kind: "meal",
@@ -91,7 +106,8 @@ function planFixedTwo(clockIn: Date, plannedMinutes: number, policy: BreakPolicy
   // gap between the breaks already planned (or between the last one and the
   // end of the shift), so the timing of breaks 1 and 2 never changes.
   const worked = plannedMinutes - (meal ? policy.mealMinutes : 0);
-  const extra = requiredRestBreaks(worked) - out.filter((b) => b.kind === "rest").length;
+  // The paid quick break counts as a Nevada rest period.
+  const extra = requiredRestBreaks(worked) - out.filter((b) => b.kind !== "meal").length;
   const anchors = [...out.map((b) => b.windowStart.getTime()), end];
   for (let i = 0; i < extra; i++) {
     anchors.sort((a, b) => a - b);
@@ -194,6 +210,7 @@ export function planBreaks(clockIn: Date, plannedMinutes: number, policy: BreakP
 /** Break policy from organization settings (lib/settings.ts `breaks`). */
 export function breakPolicyFrom(b: {
   restMinutes: number;
+  quickMinutes: number;
   mealMinutes: number;
   windowMinutes: number;
   restPolicy: "fixed_two" | "nevada_table";
@@ -202,6 +219,7 @@ export function breakPolicyFrom(b: {
 }): BreakPolicy {
   return {
     restMinutes: b.restMinutes,
+    quickMinutes: b.quickMinutes,
     mealMinutes: b.mealMinutes,
     windowMinutes: b.windowMinutes,
     restPolicy: b.restPolicy,

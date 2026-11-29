@@ -2,7 +2,9 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { breakName } from "@/lib/break-names";
 import { breakPolicyFrom, planBreaks } from "@/lib/labor/breaks";
+import type { BreakKind } from "@/lib/labor/types";
 import { runFatigueCheck } from "@/lib/labor/fatigue-runner";
 import { localDate } from "@/lib/labor/time";
 import { fmtTime } from "@/lib/format";
@@ -21,7 +23,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export interface KioskBreak {
   id: string;
-  kind: "rest" | "meal";
+  kind: BreakKind;
   status: string;
   windowStart: string | null;
   windowEnd: string | null;
@@ -37,7 +39,7 @@ export interface KioskEmployeeState {
   clockInAt: string | null;
   onBreak: KioskBreak | null;
   nextBreaks: KioskBreak[];
-  actions: ("clock_in" | "clock_out" | "start_rest" | "start_meal" | "end_break")[];
+  actions: ("clock_in" | "clock_out" | "start_rest" | "start_quick" | "start_meal" | "end_break")[];
 }
 
 export interface PunchOutcome {
@@ -135,7 +137,7 @@ async function loadState(deviceId: string, employeeId: string): Promise<KioskEmp
   const actions: KioskEmployeeState["actions"] = [];
   if (!shift) actions.push("clock_in");
   else if (onBreak) actions.push("end_break");
-  else actions.push("start_rest", "start_meal", "clock_out");
+  else actions.push("start_rest", "start_quick", "start_meal", "clock_out");
 
   return {
     token: signKioskSession(deviceId, employeeId),
@@ -154,7 +156,7 @@ async function loadState(deviceId: string, employeeId: string): Promise<KioskEmp
 // ---------------------------------------------------------------------------
 const punchSchema = z.object({
   token: z.string().min(20).max(500),
-  action: z.enum(["clock_in", "clock_out", "start_rest", "start_meal", "end_break"]),
+  action: z.enum(["clock_in", "clock_out", "start_rest", "start_quick", "start_meal", "end_break"]),
 });
 
 export async function punch(input: { token: string; action: KioskEmployeeState["actions"][number] }): Promise<Result<PunchOutcome>> {
@@ -220,8 +222,10 @@ export async function punch(input: { token: string; action: KioskEmployeeState["
         };
       }
       case "start_rest":
+      case "start_quick":
       case "start_meal": {
-        const kind = parsed.data.action === "start_rest" ? "rest" : "meal";
+        const kind: BreakKind =
+          parsed.data.action === "start_rest" ? "rest" : parsed.data.action === "start_quick" ? "quick" : "meal";
         const { data: b, error } = await admin.rpc("kiosk_start_break", {
           p_device_id: device.deviceId,
           p_employee_id: employeeId,
@@ -232,7 +236,7 @@ export async function punch(input: { token: string; action: KioskEmployeeState["
         return {
           ok: true,
           data: {
-            title: `${kind === "rest" ? "Rest" : "Meal"} break started`,
+            title: kind === "rest" ? "Rest break started" : `${breakName(kind, b.sequence)} started`,
             detail: `${b.planned_minutes} minutes${b.paid ? " (paid)" : " (unpaid)"}. Please end it by ${t(back)}.`,
             warnings,
           },

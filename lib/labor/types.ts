@@ -1,4 +1,5 @@
-export type BreakKind = "rest" | "meal";
+/** rest = 15-min paid break, quick = 10-min paid quick break, meal = unpaid 30-min meal. */
+export type BreakKind = "rest" | "quick" | "meal";
 
 export interface BreakRecord {
   kind: BreakKind;

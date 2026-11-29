@@ -117,3 +117,43 @@ describe("planBreaks: fixed_two schedule (2 h and 6 h after clock-in)", () => {
     }
   });
 });
+
+describe("planBreaks: quick break", () => {
+  const owner = {
+    ...policy,
+    restMinutes: 15,
+    quickMinutes: 10,
+    restPolicy: "fixed_two" as const,
+    firstBreakAfterMinutes: 120,
+    secondBreakAfterMinutes: 360,
+  };
+  const min = (d: Date) => (d.getTime() - clockIn.getTime()) / 60_000;
+
+  it("orders an 8-hour shift: first break, quick break, meal, second break", () => {
+    const plan = planBreaks(clockIn, h(8), owner);
+    expect(plan.map((b) => [b.kind, min(b.windowStart), b.plannedMinutes, b.paid])).toEqual([
+      ["rest", 120, 15, true],
+      ["quick", 200, 10, true],
+      ["meal", 280, 30, false],
+      ["rest", 360, 15, true],
+    ]);
+  });
+
+  it("puts the quick break halfway between breaks 1 and 2 when there is no meal", () => {
+    const plan = planBreaks(clockIn, h(7.5), owner);
+    expect(plan.map((b) => [b.kind, min(b.windowStart)])).toEqual([
+      ["rest", 120],
+      ["quick", 240],
+      ["rest", 360],
+    ]);
+  });
+
+  it("counts the quick break toward the Nevada rest minimum", () => {
+    // 12 h minus the meal = 11.5 h worked: Nevada needs 3 rests; rest, quick, rest covers it.
+    expect(planBreaks(clockIn, h(12), owner).filter((b) => b.kind !== "meal")).toHaveLength(3);
+    // 16 h minus the meal = 15.5 h worked: 4 needed, so one extra break goes after break 2.
+    const rests = planBreaks(clockIn, h(16), owner).filter((b) => b.kind === "rest");
+    expect(rests.map((b) => b.sequence)).toEqual([1, 2, 3]);
+    expect(min(rests[2].windowStart)).toBeGreaterThan(360);
+  });
+});

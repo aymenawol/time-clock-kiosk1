@@ -6,7 +6,7 @@ import { RADIO_CONTEXTS } from "@/lib/break-names";
 
 /** Start a rest or meal break on the caller's active shift (RPC validates). */
 export const startBreak = action(
-  { schema: z.object({ kind: z.enum(["rest", "meal"]) }), capability: "shiftCard" },
+  { schema: z.object({ kind: z.enum(["rest", "quick", "meal"]) }), capability: "shiftCard" },
   async ({ kind }, ctx) => {
     check(await ctx.supabase.rpc("start_break", { p_kind: kind }));
   },

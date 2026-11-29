@@ -33,6 +33,8 @@ export const orgSettingsSchema = z.object({
       firstBreakAfterMinutes: z.number().int().min(30).max(600).default(120),
       secondBreakAfterMinutes: z.number().int().min(60).max(900).default(360),
       restMinutes: z.number().int().min(10).max(60).default(15),
+      /** The paid "quick break" between the first and second break. */
+      quickMinutes: z.number().int().min(5).max(20).default(10),
       mealMinutes: z.number().int().min(30).max(120).default(30),
       /** Length of each planned break window ("flex" in v0). */
       windowMinutes: z.number().int().min(15).max(180).default(45),

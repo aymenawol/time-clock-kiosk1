@@ -1,6 +1,6 @@
 "use client";
 
-import { Coffee, TimerReset, Utensils } from "lucide-react";
+import { Coffee, Timer, TimerReset, Utensils } from "lucide-react";
 import { BreakStatusPill } from "@/components/domain/status";
 import { Countdown } from "@/components/field/ticker";
 import { useNow } from "@/components/field/use-now";
@@ -11,6 +11,7 @@ import { useAction } from "@/components/ui/use-action";
 import { cn } from "@/lib/cn";
 import { breakName, breakRadioContext } from "@/lib/break-names";
 import { fmtMinutes, fmtTime } from "@/lib/format";
+import type { BreakKind } from "@/lib/labor/types";
 import type { Break } from "@/lib/supabase/types";
 import { endBreak, setRadioStatus, startBreak } from "./actions";
 
@@ -37,6 +38,13 @@ function WindowHint({ b, tz, clock24h }: { b: TimelineBreak; tz: string; clock24
   );
 }
 
+/** Coffee = break, timer = quick break, utensils = meal. */
+export function BreakIcon({ kind, className }: { kind: BreakKind; className?: string }) {
+  if (kind === "quick") return <Timer className={className} aria-hidden />;
+  if (kind === "meal") return <Utensils className={className} aria-hidden />;
+  return <Coffee className={className} aria-hidden />;
+}
+
 export function BreakTimeline({
   breaks,
   timeZone,
@@ -59,8 +67,8 @@ export function BreakTimeline({
   const [runRadio, radioing] = useAction(setRadioStatus, {
     success: (d) => `Sent ${d.code} ${d.label}.${d.ended_break ? " Break ended." : d.started_break ? " Break started." : ""}`,
   });
-  const begin = (kind: "rest" | "meal") =>
-    radioStart
+  const begin = (kind: BreakKind) =>
+    radioStart && kind !== "meal"
       ? runRadio(kind === "rest" ? { code: "10-39", context: "to_break" } : { code: "10-37", context: "to_quick_break" })
       : runStart({ kind });
   const busy = starting || ending || radioing;
@@ -138,7 +146,7 @@ export function BreakTimeline({
                 )}
                 aria-hidden
               >
-                {b.kind === "rest" ? <Coffee className="size-4" /> : <Utensils className="size-4" />}
+                <BreakIcon kind={b.kind} className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +173,7 @@ export function BreakTimeline({
       ) : null}
 
       {!current ? (
-        <div className={cn("grid grid-cols-1 gap-2 p-4", showMeal && "sm:grid-cols-2", breaks.length && "border-t border-border")}>
+        <div className={cn("grid grid-cols-1 gap-2 p-4 sm:grid-cols-2", showMeal && "lg:grid-cols-3", breaks.length && "border-t border-border")}>
           <Button
             size="lg"
             variant="secondary"
@@ -175,6 +183,15 @@ export function BreakTimeline({
           >
             <Coffee /> {radioStart ? "10-39 Going to break" : "Start break"}
           </Button>
+          <Button
+            size="lg"
+            variant="secondary"
+            loading={starting || radioing}
+            disabled={busy}
+            onClick={() => void begin("quick")}
+          >
+            <Timer /> {radioStart ? "10-37 Going to quick break" : "Start quick break"}
+          </Button>
           {showMeal ? (
             <Button
               size="lg"
@@ -183,7 +200,7 @@ export function BreakTimeline({
               disabled={busy}
               onClick={() => void begin("meal")}
             >
-              <Utensils /> {radioStart ? "10-37 Going to quick break" : "Start quick break"}
+              <Utensils /> Start meal break
             </Button>
           ) : null}
         </div>

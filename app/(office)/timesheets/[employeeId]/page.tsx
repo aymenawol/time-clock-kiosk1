@@ -1,3 +1,4 @@
+import { breakName } from "@/lib/break-names";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -67,7 +68,7 @@ export default async function EmployeeTimesheetPage({
           .sort((a, b) => (a.started_at ?? "9").localeCompare(b.started_at ?? "9") || a.sequence - b.sequence)
           .map((b) => ({
             id: b.id,
-            label: `${b.kind === "meal" ? "Meal" : "Rest"} break ${b.sequence}`,
+            label: breakName(b.kind, b.sequence),
             status: b.status,
             startedInput: isoToInput(b.started_at, tz),
             endedInput: isoToInput(b.ended_at, tz),

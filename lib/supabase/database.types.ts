@@ -3892,7 +3892,7 @@ export type Database = {
         | "driver"
         | "fueler"
         | "technician"
-      break_kind: "rest" | "meal"
+      break_kind: "rest" | "meal" | "quick"
       break_status:
         | "planned"
         | "active"
@@ -4051,7 +4051,7 @@ export const Constants = {
         "fueler",
         "technician",
       ],
-      break_kind: ["rest", "meal"],
+      break_kind: ["rest", "meal", "quick"],
       break_status: [
         "planned",
         "active",
